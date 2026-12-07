@@ -26,7 +26,7 @@ self.addEventListener('fetch', (e) => {
   // 打开页面：先要网络上的新版，断网时回落到缓存
   if (req.mode === 'navigate') {
     e.respondWith(
-      fetch(req)
+      fetch(req, { cache: 'no-store' })
         .then((res) => {
           const copy = res.clone();
           caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {});

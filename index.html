@@ -195,6 +195,15 @@ input[type=number]{-moz-appearance:textfield;appearance:textfield}
 }
 .add::placeholder{color:var(--muted)}
 .add:focus{border-style:solid;border-color:var(--accent);background:var(--surface2);outline:none;box-shadow:0 0 0 3px var(--accent-soft)}
+.addrow{display:flex;gap:8px;align-items:stretch;margin-top:9px}
+.addrow .add{margin-top:0;flex:1;min-width:0}
+.addbtn{
+  flex:0 0 auto;width:46px;border-radius:10px;border:1px solid var(--accent);
+  background:var(--accent);color:#fff;font-size:19px;line-height:1;cursor:pointer;
+  display:grid;place-items:center;padding:0;transition:background .15s,border-color .15s;
+}
+.addbtn:hover{background:var(--accent-ink);border-color:var(--accent-ink)}
+.addbtn:active{transform:translateY(1px)}
 .foot{display:flex;justify-content:flex-end;margin-top:8px}
 
 /* 三餐 */
@@ -459,7 +468,10 @@ dialog::backdrop{background:rgba(24,18,10,.42);backdrop-filter:blur(3px)}
       <section class="card">
         <h2><i>02</i>今日待办<span class="count" id="todoCount">0/0</span></h2>
         <div class="list" id="todoList"></div>
-        <input class="add" id="todoAdd" type="text" placeholder="加一条，回车确认 · 前一晚发我也行" autocomplete="off" />
+        <div class="addrow">
+          <input class="add" id="todoAdd" type="text" placeholder="加一条今天要做的事" autocomplete="off" enterkeyhint="done" />
+          <button class="addbtn" id="todoAddBtn" type="button" aria-label="添加待办">＋</button>
+        </div>
         <div class="foot"><button class="link" id="carryBtn" type="button">未完成 → 明天</button></div>
       </section>
 
@@ -506,13 +518,19 @@ dialog::backdrop{background:rgba(24,18,10,.42);backdrop-filter:blur(3px)}
       <section class="card">
         <h2><i>07</i>今日感恩</h2>
         <div class="list" id="gratitudeList"></div>
-        <input class="add" id="gratitudeAdd" type="text" placeholder="随手记一件，回车" autocomplete="off" />
+        <div class="addrow">
+          <input class="add" id="gratitudeAdd" type="text" placeholder="随手记一件值得谢谢的事" autocomplete="off" enterkeyhint="done" />
+          <button class="addbtn" id="gratitudeAddBtn" type="button" aria-label="添加">＋</button>
+        </div>
       </section>
 
       <section class="card">
         <h2><i>08</i>灵光一现</h2>
         <div class="list" id="sparkList"></div>
-        <input class="add" id="sparkAdd" type="text" placeholder="随手记一个想法，回车" autocomplete="off" />
+        <div class="addrow">
+          <input class="add" id="sparkAdd" type="text" placeholder="随手记一个念头" autocomplete="off" enterkeyhint="done" />
+          <button class="addbtn" id="sparkAddBtn" type="button" aria-label="添加">＋</button>
+        </div>
       </section>
 
       <section class="card">
@@ -594,7 +612,7 @@ dialog::backdrop{background:rgba(24,18,10,.42);backdrop-filter:blur(3px)}
 const WEEKDAYS = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
 const HABITS = [
   { id: 'reading',  label: '阅读',     mode: 'check', hint: '睡前读一页也算' },
-  { id: 'water',    label: '喝水',     mode: 'count', unit: '杯', goal: 8, hint: '每喝一杯点一次' },
+  { id: 'water',    label: '喝水',     mode: 'count', unit: '次', goal: 12, hint: '喝一次点一次' },
   { id: 'stretch',  label: '拉伸肩颈', mode: 'check', hint: '做一次就够' },
   { id: 'exercise', label: '运动',     mode: 'num',   unit: '分钟', goal: 20, hint: '动了就算，多久都行' }
 ];
@@ -1239,20 +1257,20 @@ function renderHabits() {
     const wrap = el('div', 'habitwrap');
 
     if (h.mode === 'count') {
-      // 喝水：点一次算一杯
+      // 喝水：点一次算一次
       const row = el('div', 'habit plain' + (done ? ' done' : ''));
       const cups = el('div', 'cups');
       cups.append(el('b', null, String(hb.amount)), el('em', null, ' / ' + h.goal + ' ' + h.unit));
 
       const minus = el('button', 'tap minus', '−');
       minus.type = 'button';
-      minus.title = '减一杯';
-      minus.setAttribute('aria-label', '减一杯');
+      minus.title = '减一次';
+      minus.setAttribute('aria-label', '减一次');
       minus.addEventListener('click', () => bumpWater(-1));
 
-      const plus = el('button', 'tap plus', '+1 杯');
+      const plus = el('button', 'tap plus', '+1 次');
       plus.type = 'button';
-      plus.title = '喝了一杯';
+      plus.title = '喝了一次';
       plus.addEventListener('click', () => bumpWater(1));
 
       row.append(habitCell(h), cups, minus, plus);
@@ -1632,9 +1650,9 @@ function bindStatic() {
   $('#carryBtn').addEventListener('click', carryAll);
   $('#mealAdd').addEventListener('click', addMeal);
 
-  bindAdd($('#todoAdd'), 'todos');
-  bindAdd($('#gratitudeAdd'), 'gratitude');
-  bindAdd($('#sparkAdd'), 'sparks');
+  bindAdd($('#todoAdd'), $('#todoAddBtn'), 'todos');
+  bindAdd($('#gratitudeAdd'), $('#gratitudeAddBtn'), 'gratitude');
+  bindAdd($('#sparkAdd'), $('#sparkAddBtn'), 'sparks');
 
   // 复盘快捷句
   $('#promptChips').addEventListener('click', e => {
@@ -1726,9 +1744,8 @@ function switchTab(name) {
   $$('#syncDialog [data-pane]').forEach(p => { p.hidden = p.dataset.pane !== name; });
 }
 
-function bindAdd(input, kind) {
-  input.addEventListener('keydown', e => {
-    if (e.key !== 'Enter' || e.isComposing || e.keyCode === 229) return;
+function bindAdd(input, btn, kind) {
+  const submit = () => {
     const v = input.value.trim();
     if (!v) return;
     const d = day();
@@ -1737,7 +1754,18 @@ function bindAdd(input, kind) {
     input.value = '';
     commit();
     if (kind === 'todos') renderTodos(); else renderSimple(kind);
+    input.focus();
+  };
+
+  // 桌面：回车。中文输入法选词时的回车不会误触
+  input.addEventListener('keydown', e => {
+    if (e.key !== 'Enter' || e.isComposing) return;
+    e.preventDefault();
+    submit();
   });
+
+  // 手机：输入法的「下一项」不会触发 keydown，必须给一个按钮
+  btn.addEventListener('click', submit);
 }
 
 async function copyText(ta) {
