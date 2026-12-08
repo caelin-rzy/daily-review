@@ -204,6 +204,46 @@ input[type=number]{-moz-appearance:textfield;appearance:textfield}
 }
 .addbtn:hover{background:var(--accent-ink);border-color:var(--accent-ink)}
 .addbtn:active{transform:translateY(1px)}
+
+/* ---------- 随手记（喝水 / 手机） ---------- */
+.quickcard{margin-bottom:14px}
+.qgrid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.qitem{min-width:0}
+.qtop{display:flex;align-items:center;gap:7px;margin-bottom:8px}
+.qname{font-size:14px;color:var(--ink2);white-space:nowrap;flex:0 1 auto;overflow:hidden;text-overflow:ellipsis}
+.qname em{font-style:normal;font-size:10.5px;color:var(--muted);margin-left:7px}
+.qnum{margin-left:auto;font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.qnum b{font-size:21px;font-weight:650;color:var(--ink);margin-right:2px}
+.qnum i{font-style:normal}
+.qbar{height:4px;border-radius:99px;background:var(--line);overflow:hidden}
+.qbar span{display:block;height:100%;background:var(--ok);border-radius:99px;transition:width .25s}
+.qbtn{
+  flex:0 0 auto;height:32px;padding:0 12px;border-radius:9px;border:1px solid var(--line2);
+  background:var(--surface2);color:var(--ink);font:inherit;font-size:12.5px;cursor:pointer;
+  white-space:nowrap;transition:background .15s,border-color .15s;
+}
+.qbtn.main{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.qbtn.main:hover{background:var(--accent-ink);border-color:var(--accent-ink)}
+.qbtn.ghost{width:32px;padding:0;color:var(--muted);font-size:15px}
+.qbtn:active{transform:translateY(1px)}
+.qnote{
+  width:100%;margin-top:8px;background:transparent;border:1px dashed var(--line2);border-radius:8px;
+  padding:6px 9px;font-size:12.5px;color:var(--ink);
+}
+.qnote::placeholder{color:var(--muted)}
+.qnote:focus{outline:none;border-style:solid;border-color:var(--accent);background:var(--surface2)}
+
+/* ---------- 可折叠的时间锚点 ---------- */
+.card h2.clickable{cursor:pointer;user-select:none;margin-bottom:12px}
+.card h2.clickable:hover .chev{color:var(--accent)}
+.chev{margin-left:auto;font-size:13px;color:var(--ink2);line-height:1;transition:transform .18s;padding:0 2px}
+.card.collapsed .chev{transform:rotate(-90deg)}
+.card.collapsed h2.clickable{margin-bottom:0}
+.anchorSummary{display:none;font-size:13.5px;color:var(--ink2);line-height:1.7;font-variant-numeric:tabular-nums;cursor:pointer}
+.card.collapsed .anchorSummary{display:block;padding-top:8px}
+.card.collapsed .anchorBody{display:none}
+.anchorBody .hint{font-size:11.5px;color:var(--muted);line-height:1.7;margin:9px 0 0}
+.anchorBody .hint b{color:var(--ink2);font-weight:600}
 .foot{display:flex;justify-content:flex-end;margin-top:8px}
 
 /* 三餐 */
@@ -397,6 +437,9 @@ dialog::backdrop{background:rgba(24,18,10,.42);backdrop-filter:blur(3px)}
   .anchors{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
   .anchor input{font-size:15px;padding:7px 8px}
 }
+@media (max-width:760px){
+  .qgrid{grid-template-columns:1fr;gap:14px}
+}
 @media (max-width:520px){
   .top{gap:10px}
   .acts{width:100%;margin-left:0}
@@ -450,23 +493,56 @@ dialog::backdrop{background:rgba(24,18,10,.42);backdrop-filter:blur(3px)}
 
   <nav class="strip" id="strip" aria-label="最近日期"></nav>
 
+  <section class="card quickcard">
+    <h2><i>01</i>随手记<span class="tag">点一次记一次</span></h2>
+    <div class="qgrid">
+
+      <div class="qitem">
+        <div class="qtop">
+          <span class="qname">喝水<em id="waterStreak"></em></span>
+          <span class="qnum"><b id="waterCount">0</b><i id="waterGoal"> / 12 次</i></span>
+          <button class="qbtn ghost" id="waterMinus" type="button" aria-label="减一次">−</button>
+          <button class="qbtn main" id="waterPlus" type="button">+1 次</button>
+        </div>
+        <div class="qbar"><span id="waterBar"></span></div>
+      </div>
+
+      <div class="qitem">
+        <div class="qtop">
+          <span class="qname">点开手机</span>
+          <span class="qnum"><b id="phoneVal">0</b><i> 次</i></span>
+          <button class="qbtn ghost" id="phoneDec" type="button" aria-label="减一">−</button>
+          <button class="qbtn main" id="phoneInc" type="button">+1</button>
+        </div>
+        <input class="qnote" type="text" data-path="phone.note" placeholder="当时在干什么（可选）" autocomplete="off" />
+      </div>
+
+    </div>
+  </section>
+
   <main class="grid">
 
     <div class="col">
 
-      <section class="card">
-        <h2><i>01</i>时间锚点<span class="tag">作息</span></h2>
-        <div class="anchors">
-          <label class="anchor"><span>昨晚入睡</span><input type="time" data-path="sleep" step="60" /></label>
-          <label class="anchor"><span>早上醒来</span><input type="time" data-path="wake" step="60" /></label>
-          <label class="anchor"><span>起床</span><input type="time" data-path="up" step="60" /></label>
-          <label class="anchor"><span>正式干活</span><input type="time" data-path="work" step="60" /></label>
+      <section class="card" id="anchorCard">
+        <h2 class="clickable" id="anchorToggle" role="button" tabindex="0" aria-expanded="true">
+          <i>02</i>时间锚点<span class="tag">作息</span><span class="chev" aria-hidden="true">▾</span>
+        </h2>
+        <div class="anchorSummary" id="anchorSummary"></div>
+        <div class="anchorBody" id="anchorBody">
+          <div class="anchors">
+            <label class="anchor"><span>昨晚入睡</span><input type="time" data-path="sleep" step="60" /></label>
+            <label class="anchor"><span>第一次醒来</span><input type="time" data-path="wake" step="60" /></label>
+            <label class="anchor"><span>起床</span><input type="time" data-path="up" step="60" /></label>
+            <label class="anchor"><span>正式干活</span><input type="time" data-path="work" step="60" /></label>
+          </div>
+          <p class="derived" id="anchorDerived">填入时间后自动计算</p>
+          <p class="hint">反复醒、赖床：<b>醒来</b>填第一次清醒的时间（又睡回去也算），<b>起床</b>填真正下床那次，中间那段就是赖床。</p>
         </div>
-        <p class="derived" id="anchorDerived">填入时间后自动计算</p>
       </section>
 
       <section class="card">
-        <h2><i>02</i>今日待办<span class="count" id="todoCount">0/0</span></h2>
+        <h2><i>03</i>今日待办<span class="count" id="todoCount">0/0</span></h2>
         <div class="list" id="todoList"></div>
         <div class="addrow">
           <input class="add" id="todoAdd" type="text" placeholder="加一条今天要做的事" autocomplete="off" enterkeyhint="done" />
@@ -476,7 +552,7 @@ dialog::backdrop{background:rgba(24,18,10,.42);backdrop-filter:blur(3px)}
       </section>
 
       <section class="card">
-        <h2><i>03</i>三餐情况<span class="tag">不规律也行</span></h2>
+        <h2><i>04</i>三餐情况<span class="tag">不规律也行</span></h2>
         <div class="list" id="mealList"></div>
         <div class="mealfoot">
           <button class="btn small" id="mealAdd" type="button">＋ 记一餐</button>
@@ -485,7 +561,7 @@ dialog::backdrop{background:rgba(24,18,10,.42);backdrop-filter:blur(3px)}
       </section>
 
       <section class="card">
-        <h2><i>04</i>吃药情况</h2>
+        <h2><i>05</i>吃药情况</h2>
         <label class="switch">
           <input type="checkbox" data-bool="med.taken" />
           <span class="knob"></span><em>按时吃了</em>
@@ -494,7 +570,7 @@ dialog::backdrop{background:rgba(24,18,10,.42);backdrop-filter:blur(3px)}
       </section>
 
       <section class="card">
-        <h2><i>05</i>今天的情绪</h2>
+        <h2><i>06</i>今天的情绪</h2>
         <div class="moods" id="moodRow"></div>
         <input class="full" type="text" data-path="moodNote" placeholder="为什么？一句话（可选）" autocomplete="off" />
       </section>
@@ -502,18 +578,6 @@ dialog::backdrop{background:rgba(24,18,10,.42);backdrop-filter:blur(3px)}
     </div>
 
     <div class="col">
-
-      <section class="card">
-        <h2><i>06</i>无意识点开手机</h2>
-        <div class="phone">
-          <div class="big"><span id="phoneVal">0</span><em>次</em></div>
-          <div class="phonebtns">
-            <button class="btn accent" id="phoneInc" type="button">又点开了 +1</button>
-            <button class="btn icon" id="phoneDec" type="button" aria-label="减一">−</button>
-          </div>
-        </div>
-        <input class="full" type="text" data-path="phone.note" placeholder="当时在干什么？触发场景（可选）" autocomplete="off" />
-      </section>
 
       <section class="card">
         <h2><i>07</i>今日感恩</h2>
@@ -534,7 +598,7 @@ dialog::backdrop{background:rgba(24,18,10,.42);backdrop-filter:blur(3px)}
       </section>
 
       <section class="card">
-        <h2><i>09</i>习惯养成<span class="count" id="habitCount">0/4</span></h2>
+        <h2><i>09</i>习惯养成<span class="count" id="habitCount">0/3</span></h2>
         <div class="habits" id="habitList"></div>
       </section>
 
@@ -617,6 +681,8 @@ const HABITS = [
   { id: 'exercise', label: '运动',     mode: 'num',   unit: '分钟', goal: 20, hint: '动了就算，多久都行' }
 ];
 const MOOD_LABELS = ['', '很差', '有点低', '一般', '不错', '很好'];
+// 喝水在「随手记」里单独展示，其余三个仍在「习惯养成」卡片
+const CARD_HABITS = HABITS.filter(h => h.id !== 'water');
 const PLACEHOLDER = '（暂无）';
 
 function pad2(n) { return (n < 10 ? '0' : '') + n; }
@@ -666,6 +732,21 @@ function habitDone(h, hb) {
   return !!hb.done;
 }
 function moodLabel(n) { return MOOD_LABELS[n] || ''; }
+
+// 某个习惯截至某天的连续天数（今天没做就从昨天算）
+function streakOf(days, endKey, habitId) {
+  const h = HABITS.find(x => x.id === habitId) || { id: habitId, mode: 'check' };
+  let n = 0;
+  let c = habitDone(h, days[endKey] && days[endKey].habits && days[endKey].habits[habitId])
+    ? endKey : shiftKey(endKey, -1);
+  let g = 0;
+  while (g++ < 5000) {
+    const dd = days[c];
+    if (dd && habitDone(h, dd.habits && dd.habits[habitId])) { n++; c = shiftKey(c, -1); }
+    else break;
+  }
+  return n;
+}
 // 昨晚入睡 → 今早醒来，跨午夜补齐
 function sleepMinutes(d) {
   const s = timeToMin(d && d.sleep), w = timeToMin(d && d.wake);
@@ -973,7 +1054,7 @@ function computeStats(days, endKey) {
 
   let doneCount = 0, allCount = 0;
   winRec.forEach(k => {
-    HABITS.forEach(h => {
+    CARD_HABITS.forEach(h => {
       allCount++;
       if (habitDone(h, days[k].habits && days[k].habits[h.id])) doneCount++;
     });
@@ -991,18 +1072,10 @@ function computeStats(days, endKey) {
     });
   }
 
-  const streaks = HABITS.map(h => {
-    let n = 0;
-    let c = habitDone(h, days[endKey] && days[endKey].habits && days[endKey].habits[h.id])
-      ? endKey : shiftKey(endKey, -1);
-    let g = 0;
-    while (g++ < 5000) {
-      const dd = days[c];
-      if (dd && habitDone(h, dd.habits && dd.habits[h.id])) { n++; c = shiftKey(c, -1); }
-      else break;
-    }
-    return { id: h.id, label: h.label, unit: h.unit || '', goal: h.goal || null, streak: n };
-  });
+  const streaks = CARD_HABITS.map(h => ({
+    id: h.id, label: h.label, unit: h.unit || '', goal: h.goal || null,
+    streak: streakOf(days, endKey, h.id)
+  }));
 
   return {
     total, streak,
@@ -1012,6 +1085,7 @@ function computeStats(days, endKey) {
     avgPhone: winRec.length ? Math.round(phoneSum / winRec.length * 10) / 10 : null,
     habitRate: allCount ? Math.round(doneCount / allCount * 100) : null,
     series, streaks,
+    waterStreak: streakOf(days, endKey, 'water'),
     winDays: winRec.length
   };
 }
@@ -1127,6 +1201,8 @@ function renderAll() {
   renderSimple('gratitude');
   renderSimple('sparks');
   renderHabits();
+  renderQuick();
+  applyAnchorState();
   refreshDerived();
   renderStats();
   renderStrip();
@@ -1251,37 +1327,12 @@ function renderHabits() {
   const box = $('#habitList');
   box.innerHTML = '';
 
-  HABITS.forEach(h => {
+  CARD_HABITS.forEach(h => {
     const hb = d.habits[h.id];
     const done = habitDone(h, hb);
     const wrap = el('div', 'habitwrap');
 
-    if (h.mode === 'count') {
-      // 喝水：点一次算一次
-      const row = el('div', 'habit plain' + (done ? ' done' : ''));
-      const cups = el('div', 'cups');
-      cups.append(el('b', null, String(hb.amount)), el('em', null, ' / ' + h.goal + ' ' + h.unit));
-
-      const minus = el('button', 'tap minus', '−');
-      minus.type = 'button';
-      minus.title = '减一次';
-      minus.setAttribute('aria-label', '减一次');
-      minus.addEventListener('click', () => bumpWater(-1));
-
-      const plus = el('button', 'tap plus', '+1 次');
-      plus.type = 'button';
-      plus.title = '喝了一次';
-      plus.addEventListener('click', () => bumpWater(1));
-
-      row.append(habitCell(h), cups, minus, plus);
-
-      const bar = el('div', 'wbar');
-      const fill = el('span');
-      fill.style.width = Math.min(100, Math.round(hb.amount / h.goal * 100)) + '%';
-      bar.append(fill);
-
-      wrap.append(row, bar);
-    } else if (h.mode === 'num') {
+    if (h.mode === 'num') {
       const row = el('div', 'habit' + (done ? ' done' : ''));
       const amt = el('input', 'hamt');
       amt.type = 'number';
@@ -1301,6 +1352,50 @@ function renderHabits() {
 
     box.append(wrap);
   });
+
+  const doneCount = CARD_HABITS.filter(h => habitDone(h, d.habits[h.id])).length;
+  $('#habitCount').textContent = doneCount + '/' + CARD_HABITS.length;
+}
+
+// 随手记：喝水 / 点开手机
+function renderQuick() {
+  const d = day();
+  const hw = HABITS.find(x => x.id === 'water');
+  const hb = d.habits.water;
+
+  $('#waterCount').textContent = String(hb.amount);
+  $('#waterGoal').textContent = ' / ' + hw.goal + ' ' + hw.unit;
+  $('#waterBar').style.width = Math.min(100, Math.round(hb.amount / hw.goal * 100)) + '%';
+
+  const ws = streakOf(state.data.days, state.cur, 'water');
+  $('#waterStreak').textContent = ws > 0 ? '连续 ' + ws + ' 天' : '';
+
+  $('#phoneVal').textContent = String(d.phone.count);
+}
+
+let anchorOpen = null;
+
+function hasAnyTime(d) {
+  return !!(d.sleep || d.wake || d.up || d.work);
+}
+
+function anchorSummaryText(d) {
+  const parts = [];
+  if (d.sleep) parts.push(d.sleep + ' 睡');
+  if (d.wake) parts.push(d.wake + ' 醒');
+  if (d.up) parts.push(d.up + ' 起');
+  if (d.work) parts.push(d.work + ' 开工');
+  const sl = sleepMinutes(d);
+  if (sl != null) parts.push('睡了 ' + Math.floor(sl / 60) + ' 小时 ' + (sl % 60) + ' 分');
+  return parts.length ? parts.join(' · ') : '还没填，点这里展开';
+}
+
+function applyAnchorState() {
+  const d = day();
+  const open = anchorOpen === null ? !hasAnyTime(d) : anchorOpen;
+  $('#anchorCard').classList.toggle('collapsed', !open);
+  $('#anchorToggle').setAttribute('aria-expanded', open ? 'true' : 'false');
+  $('#anchorSummary').textContent = anchorSummaryText(d);
 }
 
 function bumpWater(delta) {
@@ -1309,7 +1404,7 @@ function bumpWater(delta) {
   hb.amount = Math.max(0, Math.min(99, hb.amount + delta));
   hb.done = hb.amount >= hw.goal;
   commit();
-  renderHabits();
+  renderQuick();
 }
 
 function renderMoods() {
@@ -1395,7 +1490,6 @@ function addMeal() {
 
 function refreshDerived() {
   const d = day();
-  $('#phoneVal').textContent = String(d.phone.count);
 
   const parts = [];
   const sl = sleepMinutes(d);
@@ -1408,8 +1502,10 @@ function refreshDerived() {
   if (w != null && wk != null) parts.push('醒来→开工 ' + Math.max(0, wk - w) + ' 分');
   $('#anchorDerived').textContent = parts.length ? parts.join('  ·  ') : '填入时间后自动计算';
 
-  const done = HABITS.filter(h => habitDone(h, d.habits[h.id])).length;
-  $('#habitCount').textContent = done + '/' + HABITS.length;
+  $('#anchorSummary').textContent = anchorSummaryText(d);
+
+  const done = CARD_HABITS.filter(h => habitDone(h, d.habits[h.id])).length;
+  $('#habitCount').textContent = done + '/' + CARD_HABITS.length;
 }
 
 function renderStats() {
@@ -1484,6 +1580,7 @@ function go(k) {
   if (!validKey(k)) return;
   if (saveTimer) doSave();
   state.cur = k;
+  anchorOpen = null; // 每天按有没有填过来决定展开/收起
   renderAll();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -1640,11 +1737,31 @@ function bindStatic() {
     const d = day();
     d.phone.count = Math.min(9999, d.phone.count + 1);
     commit();
+    renderQuick();
   });
   $('#phoneDec').addEventListener('click', () => {
     const d = day();
     d.phone.count = Math.max(0, d.phone.count - 1);
     commit();
+    renderQuick();
+  });
+
+  $('#waterPlus').addEventListener('click', () => bumpWater(1));
+  $('#waterMinus').addEventListener('click', () => bumpWater(-1));
+
+  // 时间锚点：点标题收起 / 展开
+  const toggleAnchor = () => {
+    const collapsed = $('#anchorCard').classList.contains('collapsed');
+    anchorOpen = collapsed; // 现在是收起状态 → 展开
+    applyAnchorState();
+  };
+  $('#anchorToggle').addEventListener('click', toggleAnchor);
+  $('#anchorToggle').addEventListener('keydown', e => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleAnchor(); }
+  });
+  $('#anchorSummary').addEventListener('click', () => {
+    anchorOpen = true;
+    applyAnchorState();
   });
 
   $('#carryBtn').addEventListener('click', carryAll);
